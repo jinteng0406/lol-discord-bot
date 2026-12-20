@@ -4,7 +4,7 @@
 
 $oc = $cfg.odds
 $pmGamma = 'https://gamma-api.polymarket.com'
-$pmClob = 'https://clob.polymarket.com'
+$pmData = 'https://data-api.polymarket.com'
 $palette = @('#e6b422', '#e74c3c', '#3498db', '#2ecc71', '#9b59b6', '#1abc9c', '#e67e22', '#ecf0f1', '#ff79c6', '#95a5a6')
 
 function ConvertTo-Unix([DateTime]$utc) { [DateTimeOffset]::new($utc).ToUnixTimeSeconds() }
@@ -65,9 +65,17 @@ function Get-OddsData {
     $fromTs = ConvertTo-Unix (ConvertTo-Utc $oc.chartFrom)
     $hist = @{}
     foreach ($t in $teams) {
-        $h = Invoke-Api GET "$pmClob/prices-history?market=$($t.token)&startTs=$fromTs&fidelity=60" @{} $null
-        $pts = @($h.history | Sort-Object t)
-        $hist[$t.code] = @{ t = [long[]]@($pts | ForEach-Object { $_.t }); p = [double[]]@($pts | ForEach-Object { $_.p }) }
+        # data-api v2 allows at most 15 days per request, so walk the range in 15-day windows.
+        # Each window ends with a placeholder point (price 0, resolution 0) that is dropped.
+        $pts = @()
+        $nowTs = ConvertTo-Unix ([DateTime]::UtcNow)
+        for ($s = $fromTs; $s -lt $nowTs; $s += 15 * 86400) {
+            $e = [Math]::Min($s + 15 * 86400, $nowTs)
+            $h = Invoke-Api GET "$pmData/v2/prices-history?token_id=$($t.token)&start=$s&end=$e&bucket_seconds=3600" @{} $null
+            $pts += @($h.data | Where-Object { $_.resolution_seconds -gt 0 })
+        }
+        $pts = @($pts | Sort-Object timestamp -Unique)
+        $hist[$t.code] = @{ t = [long[]]@($pts | ForEach-Object { $_.timestamp }); p = [double[]]@($pts | ForEach-Object { $_.price }) }
     }
 
     $aliveSum = 0.0
