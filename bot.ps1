@@ -263,7 +263,7 @@ Invoke-Section 'results' {
             if ($ta.record -and $tb.record) {
                 $desc += "`n戰績：$($ta.code) $($ta.record.wins)-$($ta.record.losses)　$($tb.code) $($tb.record.wins)-$($tb.record.losses)"
             }
-            if ($ev.league.slug -eq $cfg.odds.league) {
+            if ($cfg.odds.enabled -and $ev.league.slug -eq $cfg.odds.league) {
                 try { $line = Get-OddsChangeLine @($ta.code, $tb.code) (ConvertTo-Utc $ev.startTime); if ($line) { $desc += "`n$line" } }
                 catch { "odds line failed: $_" }
             }
@@ -281,7 +281,7 @@ Invoke-Section 'results' {
 }
 
 if ($cfg.channels.pickem) { Invoke-Section 'pickem' { Update-Pickem } }
-if ($cfg.channels.odds) {
+if ($cfg.channels.odds -and $cfg.odds.enabled) {
     Invoke-Section 'champion' { Send-ChampionCard }
     Invoke-Section 'odds' { Update-OddsMessage -Force:([bool]$script:postedAny) }
 }

@@ -28,6 +28,7 @@
     "finalBlock": "決賽"
   },
   "odds": {
+    "enabled": false,
     "eventSlug": "worlds-2026-winner",
     "league": "worlds",
     "chartFrom": "2026-10-14T16:00:00Z",
