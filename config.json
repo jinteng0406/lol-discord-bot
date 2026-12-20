@@ -22,6 +22,7 @@
   "alertUserId": "843785728244842527",
   "alertAfterMinutes": 30,
   "reminderMinutes": 15,
+  "scheduleOdds": false,
   "pickem": {
     "league": "worlds",
     "blocks": ["八強賽", "準決賽", "決賽"],

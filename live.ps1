@@ -20,7 +20,7 @@ function New-ScheduleEmbed([DateTime]$Day, $Todays, [hashtable]$Odds) {
                 $n = [int][Math]::Round($o[$ta.code] / 10)
                 $value = "$($ta.code) **$($o[$ta.code])%** " + ('▰' * $n) + ('▱' * (10 - $n)) + " **$($o[$tb.code])%** $($tb.code)"
             } else {
-                $value = '勝率尚未開盤'
+                $value = if ($cfg.scheduleOdds) { '勝率尚未開盤' } else { '尚未開始' }
             }
             @{ name = $name; value = $value; inline = $false }
         })
@@ -108,6 +108,7 @@ function Update-Schedule {
 
 # matchId -> @{ code = % } for matches not yet started; a failed lookup just leaves that match without odds
 function Get-ScheduleOdds($Todays) {
+    if (-not $cfg.scheduleOdds) { return @{} }   # per-match win rates turned off in config
     $odds = @{}
     foreach ($ev in $Todays) {
         if ($ev.state -ne 'unstarted' -or -not (Test-TeamsKnown $ev)) { continue }
